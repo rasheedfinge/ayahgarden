@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FDF9F1"/>
+      <stop offset="100%" stop-color="#E6F1E9"/>
+    </linearGradient>
+    <linearGradient id="leafDark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#4BA37B"/>
+      <stop offset="100%" stop-color="#2E7D5B"/>
+    </linearGradient>
+    <linearGradient id="leafLight" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#8FD1A6"/>
+      <stop offset="100%" stop-color="#4BA37B"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="112" fill="url(#bg)"/>
+  <circle cx="386" cy="120" r="64" fill="#FBEBC8" opacity="0.85"/>
+  <circle cx="386" cy="120" r="42" fill="#E8A838" opacity="0.32"/>
+  <ellipse cx="256" cy="408" rx="136" ry="30" fill="#CFE5D6"/>
+  <path d="M256 398 V212" stroke="#2E7D5B" stroke-width="26" stroke-linecap="round"/>
+  <path d="M256 296 C256 206 196 164 114 164 C114 246 176 296 256 296 Z" fill="url(#leafLight)"/>
+  <path d="M256 258 C256 172 316 126 398 126 C398 212 336 258 256 258 Z" fill="url(#leafDark)"/>
+  <path d="M256 132 L267 156 L293 159 L274 176 L279 201 L256 189 L233 201 L238 176 L219 159 L245 156 Z" fill="#E8A838"/>
+</svg>
