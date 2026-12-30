@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+:root {
+  --canvas: #FDF9F1;
+  --ink: #24382E;
+  --muted: #6F7F74;
+  --primary: #2E7D5B;
+  --primary2: #4BA37B;
+  --soft: #E6F1E9;
+  --gold: #E8A838;
+  --gold-soft: #FBEBC8;
+  --card: #FFFFFF;
+  --line: #EFE7D8;
+  --display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --body: 'Nunito', system-ui, -apple-system, sans-serif;
+  --arabic: 'Noto Naskh Arabic', 'Amiri', serif;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--canvas);
+  color: var(--ink);
+  font-family: var(--body);
+  -webkit-font-smoothing: antialiased;
+}
+
+.font-display {
+  font-family: var(--display);
+}
+
+.font-arabic {
+  font-family: var(--arabic);
+  direction: rtl;
+  unicode-bidi: isolate;
+  letter-spacing: 0 !important;
+  font-feature-settings: "kern" 1, "liga" 1, "calt" 1;
+}
+
+/* Safe area helpers for iPhone PWA */
+.pt-safe {
+  padding-top: max(12px, env(safe-area-inset-top));
+}
+
+.pb-safe {
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+}
+
+@keyframes popStar {
+  0% { transform: scale(0.7); opacity: 0; }
+  45% { transform: scale(1.18); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+.animate-pop-star {
+  animation: popStar 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes gentleFloat {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-3px); }
+}
+
+.animate-float {
+  animation: gentleFloat 3.2s ease-in-out infinite;
+}

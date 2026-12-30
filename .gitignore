@@ -1,0 +1,5 @@
+node_modules/
+dist/
+mockups/
+.DS_Store
+*.local
