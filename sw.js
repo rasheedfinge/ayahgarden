@@ -1,4 +1,4 @@
-const SHELL = 'ayahgarden-shell-v1';
+const SHELL = 'ayahgarden-shell-v2';
 const AUDIO = 'ayahgarden-audio-v1';
 const TIMINGS = 'ayahgarden-timings-v1';
 
