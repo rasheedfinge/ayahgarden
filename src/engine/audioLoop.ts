@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getPlayableAudioUrl, loadTimings } from './dataLoader';
-import { splitWords, wordBoundaries, wordIndexAt } from './words';
+import { splitWords, buildWordTimeline, litWordAt, type WordTimeline } from './words';
 import type { BigStage, LittleStep, ReaderMode, Reciter, Surah, Timing } from './types';
 
 export interface LoopPlaybackState {
@@ -66,17 +66,26 @@ export function useAudioLoop({ surah, reciter, mode, startAyah, endAyah }: UseAu
     statusLabel: 'Tap play to hear the ayah',
   });
 
-  // Precompute word boundaries per ayah of current surah
-  const boundariesMapRef = useRef<Map<number, number[]>>(new Map());
+  // Word timelines are built lazily per ayah from that reciter's ayah window (see buildWordTimeline).
+  const timelineMapRef = useRef<Map<number, WordTimeline>>(new Map());
+  const timelineKeyRef = useRef<string>('');
+  const activeTickRef = useRef<(() => void) | null>(null);
+  const surahRef = useRef<Surah | undefined>(surah);
+  surahRef.current = surah;
+
+  // Catch the highlight up after iOS backgrounds/locks the app (animation frames stop there),
+  // and follow the audio clock via timeupdate/seeked as well as animation frames.
   useEffect(() => {
-    const map = new Map<number, number[]>();
-    if (surah) {
-      for (const a of surah.ayahs) {
-        map.set(a.number, wordBoundaries(splitWords(a.arabic)));
-      }
-    }
-    boundariesMapRef.current = map;
-  }, [surah]);
+    const resync = () => {
+      if (playingRef.current && activeTickRef.current) activeTickRef.current();
+    };
+    document.addEventListener('visibilitychange', resync);
+    window.addEventListener('pageshow', resync);
+    return () => {
+      document.removeEventListener('visibilitychange', resync);
+      window.removeEventListener('pageshow', resync);
+    };
+  }, []);
 
   const stopTimers = useCallback(() => {
     if (rafRef.current) {
@@ -164,6 +173,12 @@ export function useAudioLoop({ surah, reciter, mode, startAyah, endAyah }: UseAu
     if (!audioRef.current) {
       audioRef.current = new Audio();
       audioRef.current.preload = 'auto';
+      const el = audioRef.current;
+      const resync = () => {
+        if (playingRef.current && activeTickRef.current) activeTickRef.current();
+      };
+      el.addEventListener('timeupdate', resync);
+      el.addEventListener('seeked', resync);
     }
     revokeRef.current?.();
     const playable = await getPlayableAudioUrl(reciter, surah.id);
@@ -273,6 +288,7 @@ export function useAudioLoop({ surah, reciter, mode, startAyah, endAyah }: UseAu
 
       const tick = () => {
         if (!playingRef.current || !audioRef.current) return;
+        activeTickRef.current = tick;
         const nowMs = audioRef.current.currentTime * 1000;
         if (nowMs >= endMs || audioRef.current.ended) {
           audioRef.current.pause();
@@ -280,21 +296,39 @@ export function useAudioLoop({ surah, reciter, mode, startAyah, endAyah }: UseAu
           return;
         }
         const overallProgress = Math.max(0, Math.min(1, (nowMs - startMs) / totalDur));
-        // Find active ayah + word index
+        // Find active ayah + word index. In the gap between two ayat no word stays lit.
         let activeAyah: number | null = slice[0]?.ayah ?? fromAyah;
-        let wordIdx = 0;
+        let wordIdx = -1;
+        const cur = surahRef.current;
+        const tKey = `${loadedKeyRef.current}:${cur?.id ?? ''}`;
+        if (tKey !== timelineKeyRef.current) {
+          timelineMapRef.current.clear();
+          timelineKeyRef.current = tKey;
+        }
         for (const t of slice) {
           if (nowMs >= t.start_ms && nowMs <= t.end_ms) {
             activeAyah = t.ayah;
-            const frac = (nowMs - t.start_ms) / Math.max(1, t.end_ms - t.start_ms);
-            const bounds = boundariesMapRef.current.get(t.ayah) || [];
-            wordIdx = wordIndexAt(bounds, frac);
+            let tl = timelineMapRef.current.get(t.ayah);
+            if (!tl) {
+              const ayah = cur?.ayahs.find((a) => a.number === t.ayah);
+              tl = buildWordTimeline(ayah ? splitWords(ayah.arabic) : [], {
+                surahId: cur?.id ?? 0,
+                ayah: t.ayah,
+                startMs: t.start_ms,
+                endMs: t.end_ms,
+                anchors: null,
+                // AyahGarden drops MP3Quran's ayah-0 (opening Basmala) row, so a Basmala printed
+                // with ayah 1 is never inside ayah 1's window here.
+                basmalaInWindow: false,
+              });
+              timelineMapRef.current.set(t.ayah, tl);
+            }
+            wordIdx = litWordAt(tl, nowMs, t.start_ms, t.end_ms);
             break;
           }
           if (nowMs > t.end_ms) {
             activeAyah = t.ayah;
-            const bounds = boundariesMapRef.current.get(t.ayah) || [];
-            wordIdx = Math.max(0, bounds.length - 1);
+            wordIdx = -1;
           }
         }
         setState((s) => ({
